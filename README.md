@@ -2,7 +2,7 @@
 
 An Android launcher for emulators and PC games that works entirely from a controller.
 
-**[Download version 0.4.0](https://github.com/InternetWizardL/phone-gaming-hub-releases/raw/main/versions/PhoneGamingHub-0.4.0.apk)** · [All versions](versions)
+**[Download version 0.5.0](https://github.com/InternetWizardL/phone-gaming-hub-releases/raw/main/versions/PhoneGamingHub-0.5.0.apk)** · [All versions](versions)
 
 - Needs Android 9 or newer.
 - Already have it? Open **Settings** and choose **Check for updates**.

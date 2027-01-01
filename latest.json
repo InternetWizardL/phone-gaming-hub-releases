@@ -1,7 +1,7 @@
 {
-  "version": "0.4.0",
-  "code": 400,
-  "size": 22545665,
-  "sha256": "84a757dfa131b8a3d1d13584a40a8aa285d0fcbd01099836cdeb38d0ea2d5a74",
-  "notes": "- New look: true black, with an icon for every console and action\n- Four places instead of a long row of tabs: Home, Library, Get and Settings. L2 and R2 switch between them\n- The library shows about twice as many games, with systems as a filter on L1 and R1\n- Search the library with Start\n- Home has recent games, favorites and your systems\n- Games sort by number, so 2 comes before 10\n- Button hints hide while you use the touchscreen\n"
+  "version": "0.5.0",
+  "code": 500,
+  "size": 22578433,
+  "sha256": "5854a6899d51d7557a7dbd24551ef2fd4347d7a72ad457eed2280a017acd863c",
+  "notes": "- Box art: covers for your games, found by file name, and by app ID for Steam games\n- Homebrew downloads bring their own picture\n- Wrong cover? Press X on the game to remove it. Scanning again looks for it again\n- Box art can be turned off in Settings, which brings back the compact list\n"
 }
