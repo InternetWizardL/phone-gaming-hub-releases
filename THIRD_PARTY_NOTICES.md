@@ -66,8 +66,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## libretro-database
 
-The tables that games are identified with are made from [libretro-database](https://github.com/libretro/libretro-database), which
-includes data from No-Intro and Redump. They were shortened and rearranged, and are under the same
+The tables that games are identified with, and the catalog under Browse with its descriptions, are made from [libretro-database](https://github.com/libretro/libretro-database), which
+includes data from No-Intro, Redump and GameTDB. They were shortened and rearranged, and are under the same
 [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license.
 
 ## JoyRide Send

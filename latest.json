@@ -1,7 +1,7 @@
 {
-  "version": "0.8.0",
-  "code": 800,
-  "size": 6834690,
-  "sha256": "73f4be0a4b502cc3e8568cc3c67ef406e4e44ef8e36e27c7bba66529c7c6666a",
-  "notes": "- A quarter of the size: 7 MB instead of 27\n- JoyRide Send for Windows now comes as a setup program, and shows you how to connect your phone the first time\n- Get has three tabs instead of four. Steam, Moonlight and Steam Link are under Apps, and you add Steam games under Your games\n- Gone: DroidDeck, which is made for other chips and had no download, spare emulator choices for the Game Boy systems, and settings that were there twice\n- Saves only lists emulators you have\n- Fixed: a gray haze over the picture after pressing a button in a Game Boy game\n- Fixed: very quick button taps could get lost in a game\n"
+  "version": "0.9.0",
+  "code": 900,
+  "size": 8613310,
+  "sha256": "c7102fa0c50f16ca3aaf626153cbcac971839b565e39de9e908678df1b7abaea",
+  "notes": "- Browse: look around in 37,000 games for 17 systems, with box art\n- Every game has a page with its cover, screenshots, year, makers, genre and number of players, and often a description\n- It says whether a game is installed. If it is, you can play it from there; if not, it takes you to adding your copy\n- Filter by genre, search one system or all of them, and jump from letter to letter with X and Y\n- Games already in your library get more details too, above all for GameCube, Wii and Nintendo DS\n"
 }
