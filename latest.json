@@ -1,7 +1,7 @@
 {
-  "version": "0.10.0",
-  "code": 1000,
-  "size": 7692580,
-  "sha256": "2d4816fdb27b9f9a41b9bab9bb0c81ad82a0123a0054ec7fdfad4859e47b8910",
-  "notes": "- JoyRide now plays SNES, Mega Drive and Master System games itself too, with the same menu, saves and fast forward\n- Box art under Browse loads faster: more at once, the next rows ahead of time, and nothing you've scrolled past\n- Credits, in Settings\n- A smaller download than before, with three more consoles in it\nIf you already play these systems in RetroArch, JoyRide goes first now. To change back, press X on a game and choose RetroArch. Saves don't\nmove over by themselves.\n"
+  "version": "0.11.0",
+  "code": 1100,
+  "size": 7704832,
+  "sha256": "b29450de6af0cd3d0b7352def534d40fb7eceec9123a42eb1b93c39062ccf809",
+  "notes": "- PlayStation and NES games, with JoyRide's own menu, saves and fast forward. They're played by JoyRide Engines, a small app of its own:\n  install it once under Get > Apps, and Check for updates keeps it up to date\n- PlayStation games run without a BIOS file in most cases. If you have one, put it in the bios folder\n- Games on several discs: start any of them, and change discs in the menu. They share one memory card\n- In PlayStation games L2 and R2 belong to the game. Hold Select: L2 opens the menu, R2 speeds up\n- JoyRide Engines goes first for PlayStation and NES once it's installed. To use another emulator, press X on a game\n- A save that was cut off can no longer crash a game, and a game that can't be opened always says why\n"
 }

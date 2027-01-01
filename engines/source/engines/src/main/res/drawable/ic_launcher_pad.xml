@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A controller, after the one in Tabler Icons (MIT). The buttons are holes, so it also works in a single color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.6"
+        android:scaleY="2.6"
+        android:translateX="22.8"
+        android:translateY="22.1">
+        <path
+            android:fillColor="#0B0B0D"
+            android:fillType="evenOdd"
+            android:pathData="M8.6 4.6h6.9a5.4 5.4 0 0 1 5.3 4.35l1.62 8.3a2.75 2.75 0 0 1 -4.7 2.42l-3.9 -4.1h-3.66l-3.84 4.05a2.75 2.75 0 0 1 -4.68 -2.43l1.65 -8.25a5.4 5.4 0 0 1 5.31 -4.34zM7.2 7.6h1.6v1.6h1.6v1.6h-1.6v1.6h-1.6v-1.6h-1.6v-1.6h1.6zM13.5 11.2a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0zM15.9 8.9a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0z" />
+    </group>
+</vector>
