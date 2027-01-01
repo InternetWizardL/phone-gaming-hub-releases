@@ -1,7 +1,7 @@
 {
-  "version": "0.3.1",
-  "code": 301,
+  "version": "0.3.2",
+  "code": 302,
   "size": 22398205,
-  "sha256": "ef6f2503e875407113b81e6fdd64d9befad3dde6db138fffa23de6b7ff5db5fb",
-  "notes": "- The update button now finds new versions. Older versions have to be updated by opening this APK once\n- A lost connection no longer ruins a download: it tries again, and carries on from where it stopped\n- Installing mentions Samsung's Auto Blocker, which has to be off\n"
+  "sha256": "512a33f43b4152144824f35c05995547ca3d950fcf559fc6e5dd9ab9ba8cfd86",
+  "notes": "- The hub says so the first time it opens after an update\n"
 }
