@@ -1,7 +1,7 @@
 {
-  "version": "0.9.0",
-  "code": 900,
-  "size": 8613310,
-  "sha256": "c7102fa0c50f16ca3aaf626153cbcac971839b565e39de9e908678df1b7abaea",
-  "notes": "- Browse: look around in 37,000 games for 17 systems, with box art\n- Every game has a page with its cover, screenshots, year, makers, genre and number of players, and often a description\n- It says whether a game is installed. If it is, you can play it from there; if not, it takes you to adding your copy\n- Filter by genre, search one system or all of them, and jump from letter to letter with X and Y\n- Games already in your library get more details too, above all for GameCube, Wii and Nintendo DS\n"
+  "version": "0.10.0",
+  "code": 1000,
+  "size": 7692580,
+  "sha256": "2d4816fdb27b9f9a41b9bab9bb0c81ad82a0123a0054ec7fdfad4859e47b8910",
+  "notes": "- JoyRide now plays SNES, Mega Drive and Master System games itself too, with the same menu, saves and fast forward\n- Box art under Browse loads faster: more at once, the next rows ahead of time, and nothing you've scrolled past\n- Credits, in Settings\n- A smaller download than before, with three more consoles in it\nIf you already play these systems in RetroArch, JoyRide goes first now. To change back, press X on a game and choose RetroArch. Saves don't\nmove over by themselves.\n"
 }
