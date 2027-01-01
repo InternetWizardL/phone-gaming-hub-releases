@@ -1,7 +1,7 @@
 {
-  "version": "0.5.1",
-  "code": 501,
-  "size": 22594817,
-  "sha256": "e2a697c70d60585c9eee0470db81d5c2df501c0ea1a7a2db185721e5060c8477",
-  "notes": "- Check for updates sees a new version the moment it's published, instead of up to 5 minutes later\n"
+  "version": "0.6.0",
+  "code": 600,
+  "size": 22595701,
+  "sha256": "b36d0831f6a8c0c779ef11afac6ecc8e2f59bdbf7c816cc41346b0758178e177",
+  "notes": "- New name and logo: Phone Gaming Hub is now JoyRide. It's the same app, so your settings and library stay\n- Updating takes one press, and the button shows how far it is\n- Apps, drivers and free games show their progress too\n- If Android first asks you to allow installing, the download goes on by itself once you have\n"
 }

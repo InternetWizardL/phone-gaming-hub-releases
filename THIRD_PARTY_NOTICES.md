@@ -1,6 +1,6 @@
 # Third-party notices
 
-The interface icons in `Icons.kt` are from [Tabler Icons](https://tabler.io/icons), under the license below. The console icons are
+The interface icons in `Icons.kt`, and the controller in the logo, are from or based on [Tabler Icons](https://tabler.io/icons), under the license below. The console icons are
 our own drawings.
 
 ## Tabler Icons
