@@ -1,7 +1,7 @@
 {
-  "version": "0.3.2",
-  "code": 302,
-  "size": 22398205,
-  "sha256": "512a33f43b4152144824f35c05995547ca3d950fcf559fc6e5dd9ab9ba8cfd86",
-  "notes": "- The hub says so the first time it opens after an update\n"
+  "version": "0.4.0",
+  "code": 400,
+  "size": 22545665,
+  "sha256": "84a757dfa131b8a3d1d13584a40a8aa285d0fcbd01099836cdeb38d0ea2d5a74",
+  "notes": "- New look: true black, with an icon for every console and action\n- Four places instead of a long row of tabs: Home, Library, Get and Settings. L2 and R2 switch between them\n- The library shows about twice as many games, with systems as a filter on L1 and R1\n- Search the library with Start\n- Home has recent games, favorites and your systems\n- Games sort by number, so 2 comes before 10\n- Button hints hide while you use the touchscreen\n"
 }
