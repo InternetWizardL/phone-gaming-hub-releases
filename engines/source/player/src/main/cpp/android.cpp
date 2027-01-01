@@ -261,6 +261,8 @@ NATIVE(void, setSticks)(JNIEnv*, jobject, jint leftX, jint leftY, jint rightX, j
     Session::setSticks(leftX, leftY, rightX, rightY);
 }
 
+NATIVE(jint, rumble)(JNIEnv*, jobject) { return jint(Session::rumble()); } // Asked often, so without waiting for the game.
+
 NATIVE(jint, discs)(JNIEnv*, jobject) {
     Player::Visit visit(player);
     return jint(Session::discs());

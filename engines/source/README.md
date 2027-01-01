@@ -1,4 +1,4 @@
-# JoyRide Engines 1.0.0
+# JoyRide Engines 1.2.1
 
 The complete source of the app that plays PlayStation and NES games for JoyRide. It's free software under the
 [GNU General Public License, version 3](LICENSE) or later. [Credits](engines/NOTICES.md)

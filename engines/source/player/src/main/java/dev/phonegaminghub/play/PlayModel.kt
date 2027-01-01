@@ -94,6 +94,7 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
         val fileName = intent.getStringExtra(FILE).orEmpty()
         title = intent.getStringExtra(TITLE).orEmpty()
         this.console = system
+        if (intent.getBooleanExtra(RUMBLE, false)) rumble = Rumble(rumbleForTest ?: PadRumble(app) { controller })
         pad = GamePad(system.allButtons).also { if (stickIsPad) it.stickIsPad = true }
         viewModelScope.launch {
             try {
@@ -114,6 +115,7 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
                 started = !menu
                 if (!menu) message = if (system.allButtons) "Hold Select: L2 opens the menu, R2 speeds up." else "L2 opens the menu, R2 speeds up."
                 launch { followShape() }
+                launch { followRumble() }
                 saveNowAndThen()
             } catch (e: IOException) {
                 fail("$title can't be played: ${e.message}.")
@@ -188,6 +190,18 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
         phase = Phase.FAILED
     }
 
+    /** Null if it's switched off, which also saves asking. */
+    private var rumble: Rumble? = null
+    private var controller = -1
+
+    private suspend fun followRumble() {
+        val rumble = rumble ?: return
+        while (phase == Phase.PLAYING) {
+            rumble.set(if (menu || !visible) 0 else engine.rumble())
+            delay(25)
+        }
+    }
+
     /** Some consoles change the shape of their picture while a game runs. */
     private suspend fun followShape() {
         while (phase == Phase.PLAYING) {
@@ -227,6 +241,7 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
         if (phase != Phase.PLAYING || menu) return
         menu = true
         setSpeed(false)
+        rumble?.stop()
         engine.setButtons(0)
         engine.setSticks(0, 0, 0, 0)
         pad.release()
@@ -311,6 +326,7 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
     /** Saves right away rather than in the background, because Android may end the app at any moment after this. */
     fun onHide(leaving: Boolean) {
         visible = false
+        rumble?.stop()
         if (phase != Phase.PLAYING) return
         engine.setPaused(true)
         saveBattery()
@@ -327,6 +343,7 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
 
     /** Returns false for what the game has no use for. */
     fun onKey(event: KeyEvent): Boolean {
+        controller = event.deviceId
         if (phase != Phase.PLAYING) return false
         val down = event.action == KeyEvent.ACTION_DOWN
         // The triggers are followed in the menu too, or one let go there would seem to be held for ever.
@@ -381,9 +398,15 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
         private const val FILE = "file"
         private const val FOLDER = "folder"
         const val SWAP_CONFIRM = "swapConfirm"
+        const val VIBRATION = "vibration"
+        const val RUMBLE = "rumble"
+        const val SOUNDS = "sounds"
 
         @VisibleForTesting
         var engineForTest: Engine? = null
+
+        @VisibleForTesting
+        var rumbleForTest: Rumble.Output? = null
 
         /** Hands an open file to the engine. Robolectric can't. */
         @VisibleForTesting

@@ -91,11 +91,15 @@ fun Focusable(
     content: @Composable () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val feedback = LocalFeedback.current
     val scale by animateFloatAsState(if (focused) 1.02f else 1f, label = "focus")
     Box(
         modifier
             .scale(scale)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                if (it.isFocused && !focused) feedback?.focused()
+                focused = it.isFocused
+            }
             .clip(shape)
             .background(if (focused) Lifted else background)
             .border(2.dp, if (focused) accent else Color.Transparent, shape)
@@ -142,7 +146,7 @@ fun HubCard(
 
 /** A filter at the top of a page. */
 @Composable
-fun Chip(icon: ImageVector?, label: String, selected: Boolean, modifier: Modifier = Modifier, tint: Color = Amber, onClick: () -> Unit) {
+fun Chip(icon: ImageVector?, label: String, selected: Boolean, modifier: Modifier = Modifier, tint: Color = Amber, detail: String? = null, onClick: () -> Unit) {
     Focusable(
         onClick, modifier.semantics { stateDescription = if (selected) "Selected" else "Not selected" },
         accent = tint, background = if (selected) Lifted else Color.Transparent, shape = CircleShape, role = Role.Tab,
@@ -156,6 +160,7 @@ fun Chip(icon: ImageVector?, label: String, selected: Boolean, modifier: Modifie
                 label, color = if (selected) White else Muted, fontSize = 13.5.sp, maxLines = 1,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             )
+            if (detail != null) Text(detail, color = Muted, fontSize = 11.sp, maxLines = 1)
         }
     }
 }

@@ -46,6 +46,10 @@ public:
     /** From -32767 to 32767, right and down being positive. */
     static void setSticks(int leftX, int leftY, int rightX, int rightY);
 
+    /** How hard the controller's two motors should run, from 0 to 65535. The strong one is in the upper half.
+        It's the most since the last call, so that a kick that lasts a single frame isn't missed. */
+    static uint32_t rumble();
+
     /** For games that come on more than one. */
     static unsigned discs();
     static unsigned disc();

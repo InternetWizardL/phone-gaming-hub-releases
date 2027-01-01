@@ -19,6 +19,9 @@ interface Engine {
     fun setSticks(leftX: Int, leftY: Int, rightX: Int, rightY: Int)
     fun setSurface(surface: Surface?)
     fun aspectRatio(): Float
+
+    /** How hard the two motors should run: the strong one in the upper 16 bits, the weak one in the lower. */
+    fun rumble(): Int
     fun reset()
 
     /** How many discs the game has, and which one is in. */
@@ -51,6 +54,7 @@ object NativeEngine : Engine {
     external override fun setSticks(leftX: Int, leftY: Int, rightX: Int, rightY: Int)
     external override fun setSurface(surface: Surface?)
     external override fun aspectRatio(): Float
+    external override fun rumble(): Int
     external override fun reset()
     external override fun discs(): Int
     external override fun disc(): Int

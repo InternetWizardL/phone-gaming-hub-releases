@@ -54,6 +54,8 @@ std::atomic<uint32_t> buttons{0};
 std::atomic<uint32_t> tapped{0}; // Since the last frame, so that a press shorter than one still counts.
 uint32_t thisFrame = 0;
 std::atomic<int16_t> sticks[4];
+std::atomic<uint16_t> motors[2]; // Strong, weak
+std::atomic<uint16_t> peaks[2]; // The most since someone asked
 unsigned controller = RETRO_DEVICE_JOYPAD;
 std::map<std::string, std::string> options;
 retro_disk_control_ext_callback drive{};
@@ -80,6 +82,14 @@ void remember(const retro_core_options_v2* list) {
         const char* value = option->default_value ? option->default_value : option->values[0].value;
         if (value) options[option->key] = value;
     }
+}
+
+bool setMotor(unsigned port, retro_rumble_effect effect, uint16_t strength) {
+    if (port != 0) return true;
+    motors[effect == RETRO_RUMBLE_WEAK] = strength;
+    auto& peak = peaks[effect == RETRO_RUMBLE_WEAK];
+    if (strength > peak) peak = strength;
+    return true;
 }
 
 bool environment(unsigned command, void* data) {
@@ -110,6 +120,9 @@ bool environment(unsigned command, void* data) {
             return true;
         case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:
             remember(static_cast<const retro_core_options_v2_intl*>(data)->us);
+            return true;
+        case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
+            static_cast<retro_rumble_interface*>(data)->set_rumble_state = setMotor;
             return true;
         case RETRO_ENVIRONMENT_GET_VARIABLE: {
             auto variable = static_cast<retro_variable*>(data);
@@ -277,6 +290,8 @@ void Session::close() {
     buttons = 0;
     tapped = 0;
     for (auto& stick : sticks) stick = 0;
+    for (auto& motor : motors) motor = 0;
+    for (auto& peak : peaks) peak = 0;
     controller = RETRO_DEVICE_JOYPAD;
     options.clear();
     drive = {};
@@ -303,6 +318,11 @@ void Session::setButtons(uint32_t down) {
 void Session::setSticks(int leftX, int leftY, int rightX, int rightY) {
     int values[] = {leftX, leftY, rightX, rightY};
     for (int i = 0; i < 4; i++) sticks[i] = int16_t(std::clamp(values[i], -32767, 32767));
+}
+
+uint32_t Session::rumble() {
+    auto most = [](int i) -> uint32_t { return peaks[i].exchange(motors[i]); };
+    return most(0) << 16 | most(1);
 }
 
 unsigned Session::discs() { return loaded && drive.get_num_images ? drive.get_num_images() : 0; }

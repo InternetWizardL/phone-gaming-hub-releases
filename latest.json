@@ -1,7 +1,7 @@
 {
-  "version": "0.11.0",
-  "code": 1100,
-  "size": 7704832,
-  "sha256": "b29450de6af0cd3d0b7352def534d40fb7eceec9123a42eb1b93c39062ccf809",
-  "notes": "- PlayStation and NES games, with JoyRide's own menu, saves and fast forward. They're played by JoyRide Engines, a small app of its own:\n  install it once under Get > Apps, and Check for updates keeps it up to date\n- PlayStation games run without a BIOS file in most cases. If you have one, put it in the bios folder\n- Games on several discs: start any of them, and change discs in the menu. They share one memory card\n- In PlayStation games L2 and R2 belong to the game. Hold Select: L2 opens the menu, R2 speeds up\n- JoyRide Engines goes first for PlayStation and NES once it's installed. To use another emulator, press X on a game\n- A save that was cut off can no longer crash a game, and a game that can't be opened always says why\n"
+  "version": "0.13.1",
+  "code": 1301,
+  "size": 7984726,
+  "sha256": "4beb1af570a78e3a02cd57558e1220cf547c6ff2b15e45fe96118f9731163cc3",
+  "notes": "- PlayStation games shake the controller, in games that have it. If Android finds no motor in the controller, the phone does it\n- Consoles show by their own logos, in Browse, the library and the setup, and Browse sorts them by company\n- Browse has clear categories in place of dozens of overlapping ones, with the number of games in each. Without choosing a console first, a\n  category goes through all of them\n- Some 1,700 more games have a category, many of them for PlayStation 2, Nintendo DS and Dreamcast\n- A game's page leads to the rest of its series, on every console, and there's a filter for games that two or more can play\n- Moving through the menus with a controller can be felt and heard: a tick for each move, and others for choosing and going back\n- It vibrates in the controller, or in the phone if Android finds no motor in the controller\n- Settings > Controller has switches for vibration in menus, rumble in games and the sounds. Turn them off to save battery\n- The menu in a game does the same. For PlayStation and NES games that takes the newest JoyRide Engines: check for updates twice\n- After touching the screen, any button of the controller shows what is selected again, rather than only the D-pad\n"
 }

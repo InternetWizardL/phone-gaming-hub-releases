@@ -1,6 +1,6 @@
 # Third-party notices
 
-The interface icons in `Icons.kt`, and the controller in the logo, are from or based on [Tabler Icons](https://tabler.io/icons), under the license below. The console icons are
+The interface icons in `Icons.kt`, and the controller in the logo, are from or based on [Tabler Icons](https://tabler.io/icons), under the license below. The small console icons are
 our own drawings.
 
 ## Tabler Icons
@@ -26,6 +26,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Logos of consoles and companies
+
+The logos are from the [Slate theme for ES-DE](https://gitlab.com/es-de/themes/slate-es-de), which is based on recalbox-multi by the Recalbox community,
+with graphics from the Carbon theme by Rookervik and by Bezza191 and Dan Patrick. They're under the
+[Creative Commons Attribution-NonCommercial-ShareAlike](https://creativecommons.org/licenses/by-nc-sa/4.0/) license, which also applies to our versions of
+them: dark parts were made light for a black background, they were cut to size, and the names of Nintendo and Sega were taken out of a larger logo.
+Those of Sony and Steam are from [Simple Icons](https://simpleicons.org), under CC0 1.0.
+
+The logos and names are trademarks of their owners. They're only here to say which console a game is for. JoyRide isn't made, sponsored or approved by
+any of these companies.
 
 ## mGBA
 
