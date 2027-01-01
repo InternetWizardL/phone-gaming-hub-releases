@@ -1,7 +1,7 @@
 {
-  "version": "0.7.0",
-  "code": 700,
-  "size": 26743026,
-  "sha256": "325024d8f52913b616717896e65acfa1e4dda0931a3cc68b2068c3dce3c57b52",
-  "notes": "- JoyRide now plays Game Boy, Game Boy Color and Game Boy Advance games itself. Nothing to install or set up\n- L2 opens its menu, R2 speeds up, three save slots, and it offers to continue where you left\n- Its saves go to your JoyRide folder by themselves, in saves/joyride\n- Add games under Get: from the phone, a USB drive, or a computer\n- JoyRide Send, an app for Windows: it finds your phone, and you drop games on it\n- JoyRide recognizes games by what's in the file, and shows the year, maker, genre and number of players when you press X\n- Needs a 64-bit phone\n"
+  "version": "0.8.0",
+  "code": 800,
+  "size": 6834690,
+  "sha256": "73f4be0a4b502cc3e8568cc3c67ef406e4e44ef8e36e27c7bba66529c7c6666a",
+  "notes": "- A quarter of the size: 7 MB instead of 27\n- JoyRide Send for Windows now comes as a setup program, and shows you how to connect your phone the first time\n- Get has three tabs instead of four. Steam, Moonlight and Steam Link are under Apps, and you add Steam games under Your games\n- Gone: DroidDeck, which is made for other chips and had no download, spare emulator choices for the Game Boy systems, and settings that were there twice\n- Saves only lists emulators you have\n- Fixed: a gray haze over the picture after pressing a button in a Game Boy game\n- Fixed: very quick button taps could get lost in a game\n"
 }
