@@ -1,7 +1,7 @@
 {
-  "version": "0.5.0",
-  "code": 500,
-  "size": 22578433,
-  "sha256": "5854a6899d51d7557a7dbd24551ef2fd4347d7a72ad457eed2280a017acd863c",
-  "notes": "- Box art: covers for your games, found by file name, and by app ID for Steam games\n- Homebrew downloads bring their own picture\n- Wrong cover? Press X on the game to remove it. Scanning again looks for it again\n- Box art can be turned off in Settings, which brings back the compact list\n"
+  "version": "0.5.1",
+  "code": 501,
+  "size": 22594817,
+  "sha256": "e2a697c70d60585c9eee0470db81d5c2df501c0ea1a7a2db185721e5060c8477",
+  "notes": "- Check for updates sees a new version the moment it's published, instead of up to 5 minutes later\n"
 }
