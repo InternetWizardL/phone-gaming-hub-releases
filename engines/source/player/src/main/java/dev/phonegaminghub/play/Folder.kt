@@ -9,7 +9,7 @@ import java.io.InputStream
 
 /** A folder the user picked, and everything below it. */
 class Folder(val resolver: ContentResolver, private val tree: Uri) {
-    class Entry(val id: String, val name: String, val isFolder: Boolean, val modified: Long)
+    class Entry(val id: String, val name: String, val isFolder: Boolean, val modified: Long, val size: Long = 0)
 
     val rootId: String = DocumentsContract.getTreeDocumentId(tree)
 
@@ -18,12 +18,12 @@ class Folder(val resolver: ContentResolver, private val tree: Uri) {
     fun children(id: String): List<Entry> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id)
         val columns = arrayOf(
-            Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED,
+            Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_SIZE,
         )
         return resolver.query(uri, columns, null, null)?.use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
-                    add(Entry(cursor.getString(0), cursor.getString(1), cursor.getString(2) == Document.MIME_TYPE_DIR, cursor.getLong(3)))
+                    add(Entry(cursor.getString(0), cursor.getString(1), cursor.getString(2) == Document.MIME_TYPE_DIR, cursor.getLong(3), cursor.getLong(4)))
                 }
             }
         }.orEmpty()
@@ -55,6 +55,10 @@ class Folder(val resolver: ContentResolver, private val tree: Uri) {
             throw e
         }
         return true
+    }
+
+    fun delete(id: String) {
+        if (!DocumentsContract.deleteDocument(resolver, uri(id))) throw IOException("Android refused")
     }
 
     class Save(val data: ByteArray, val modified: Long)

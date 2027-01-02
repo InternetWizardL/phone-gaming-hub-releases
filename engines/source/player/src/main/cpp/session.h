@@ -14,13 +14,16 @@ public:
     virtual ~Output() = default;
     /** One byte each of red, green, blue and nothing per pixel, without gaps between the rows. */
     virtual void video(const uint32_t* pixels, unsigned width, unsigned height) = 0;
+    /** Instead of that, for engines that draw with the graphics chip: the picture is in Graphics. */
+    virtual void drawn(unsigned width, unsigned height) = 0;
     /** Pairs of left and right samples. May wait until there is room for them, which sets the pace of the game. */
     virtual void audio(const int16_t* samples, size_t frames) = 0;
 };
 
 /**
  * Cores keep their state in globals, so there can only be one session in a process at a time.
- * None of this is safe to call from two threads at once.
+ * Everything from open to close has to be called from the same thread: some engines switch between stacks that belong to it, and
+ * graphics chips want it too. Only setButtons, setSticks and rumble can be called from anywhere.
  */
 class Session {
 public:
@@ -30,6 +33,12 @@ public:
 
     /** What the game can tell apart: a RETRO_DEVICE, or a kind of it that the core has a number for. */
     static void setController(unsigned device);
+
+    /** One of the engine's own settings, in its words. Between open and load, or while the game runs. */
+    static void setOption(const std::string& name, const std::string& value);
+
+    /** Whether the engine draws with the graphics chip. */
+    static bool usesGraphics();
 
     /** Takes the game from [game], or if that's empty, from the open file called [name]. If that lists
      *  several discs, the game can begin with another than the first: number [disc], from 0, called [discName]. */
@@ -57,6 +66,7 @@ public:
 
     static double framesPerSecond();
     static double sampleRate();
+    /** This one can be asked from anywhere, too. */
     static float aspectRatio();
 
     /** What the cartridge's battery keeps: the game's own saves. */

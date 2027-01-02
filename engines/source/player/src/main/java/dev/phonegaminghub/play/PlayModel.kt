@@ -49,6 +49,9 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
     var title by mutableStateOf("")
         private set
     var message by mutableStateOf<String?>(null)
+
+    /** Shows once there's no message. */
+    var warning by mutableStateOf<String?>(null)
     var aspectRatio by mutableFloatStateOf(1.5f)
         private set
 
@@ -76,6 +79,27 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
 
     var stickIsPad by mutableStateOf(prefs.getBoolean("stickIsPad", false))
         private set
+
+    /** What the menu calls it, and whether it's on. Null if this console has nothing like it. */
+    val switch: Switch? get() = console?.switch
+    var switchedOn by mutableStateOf(false)
+        private set
+    private var switchName = ""
+
+    private fun chooseSwitch(system: Console, name: String, game: ByteArray) {
+        val switch = system.switch ?: return
+        switchName = "switch ${system.id} $name"
+        val suggested = if (switch.shakes && rumble == null) false else switch.suggest(game)
+        switchedOn = prefs.getBoolean(switchName, suggested)
+        engine.setOption(switch.option, if (switchedOn) switch.on else switch.off)
+    }
+
+    fun toggleSwitch() {
+        val switch = switch ?: return
+        switchedOn = !switchedOn
+        prefs.edit { putBoolean(switchName, switchedOn) }
+        engine.setOption(switch.option, if (switchedOn) switch.on else switch.off)
+    }
 
     /** Which disc is in, from 0, and how many there are. */
     var disc by mutableIntStateOf(0)
@@ -134,6 +158,8 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
         val input = app.contentResolver.openInputStream(uri) ?: throw IOException("the file couldn't be opened")
         val game = input.use { GameFile.read(fileName, system, it) }
         engine.open(system.library, systemDir(system, folder).path, app.cacheDir.path, emptyArray(), IntArray(0))?.let { throw IOException(it) }
+        system.options.forEach(engine::setOption)
+        chooseSwitch(system, fileName.substringBeforeLast('.'), game.data)
         if (!engine.load(game.name, game.data, system.controller, 0, "")) throw IOException("it isn't a working ${system.name} game")
         return fileName.substringBeforeLast('.')
     }
@@ -157,6 +183,7 @@ class PlayModel(private val app: Application) : AndroidViewModel(app) {
         }
         engine.open(system.library, systemDir(system, folder).path, app.cacheDir.path, opened.map { it.first }.toTypedArray(), opened.map { it.second }.toIntArray())
             ?.let { throw IOException(it) }
+        system.options.forEach(engine::setOption)
         if (!engine.load(disc.start, ByteArray(0), system.controller, disc.first, disc.firstName)) throw IOException("it isn't a working ${system.name} game")
         return disc.saveName
     }

@@ -23,5 +23,12 @@
             android:exported="true"
             android:permission="dev.phonegaminghub.permission.PLAY"
             android:screenOrientation="userLandscape" />
+
+        <!-- By these JoyRide knows whether this version can already play a console that came later. -->
+        <activity-alias
+            android:name=".Nintendo64"
+            android:exported="true"
+            android:permission="dev.phonegaminghub.permission.PLAY"
+            android:targetActivity=".PlayActivity" />
     </application>
 </manifest>

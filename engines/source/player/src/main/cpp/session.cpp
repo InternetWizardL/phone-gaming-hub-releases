@@ -7,7 +7,9 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <map>
+#include <utility>
 
+#include "graphics.h"
 #include "libretro.h"
 
 namespace {
@@ -58,6 +60,9 @@ std::atomic<uint16_t> motors[2]; // Strong, weak
 std::atomic<uint16_t> peaks[2]; // The most since someone asked
 unsigned controller = RETRO_DEVICE_JOYPAD;
 std::map<std::string, std::string> options;
+bool optionsChanged = false;
+retro_hw_render_callback chip{}; // For engines that draw with the graphics chip
+bool usesChip = false;
 retro_disk_control_ext_callback drive{};
 std::vector<uint32_t> picture;
 
@@ -131,8 +136,18 @@ bool environment(unsigned command, void* data) {
             return variable->value != nullptr;
         }
         case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-            *static_cast<bool*>(data) = false;
+            *static_cast<bool*>(data) = optionsChanged;
+            optionsChanged = false;
             return true;
+        case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+            auto wanted = static_cast<retro_hw_render_callback*>(data);
+            if (wanted->context_type != RETRO_HW_CONTEXT_OPENGLES3 && wanted->context_type != RETRO_HW_CONTEXT_OPENGLES_VERSION) return false;
+            wanted->get_current_framebuffer = Graphics::framebuffer;
+            wanted->get_proc_address = [](const char* name) { return reinterpret_cast<retro_proc_address_t>(eglGetProcAddress(name)); };
+            chip = *wanted;
+            usesChip = true;
+            return true;
+        }
         case RETRO_ENVIRONMENT_GET_VFS_INTERFACE: {
             auto info = static_cast<retro_vfs_interface_info*>(data);
             if (!Files::any() || info->required_interface_version > 3) return false;
@@ -155,10 +170,12 @@ bool environment(unsigned command, void* data) {
         case RETRO_ENVIRONMENT_SET_GEOMETRY:
             av.geometry = *static_cast<const retro_game_geometry*>(data);
             measure();
+            if (usesChip) Graphics::resize(av.geometry.base_width, av.geometry.base_height);
             return true;
         case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
             av = *static_cast<const retro_system_av_info*>(data);
             measure();
+            if (usesChip) Graphics::resize(av.geometry.max_width, av.geometry.max_height);
             return true;
         default:
             return false; // Cores fall back to their defaults for anything we don't offer.
@@ -170,7 +187,11 @@ uint32_t rgb(unsigned red, unsigned green, unsigned blue) { // In memory: red, g
 }
 
 void videoRefresh(const void* data, unsigned width, unsigned height, size_t pitch) {
-    if (!data || data == RETRO_HW_FRAME_BUFFER_VALID || !output) return; // Null means the same picture as before.
+    if (!data || !output) return; // Null means the same picture as before.
+    if (data == RETRO_HW_FRAME_BUFFER_VALID) {
+        output->drawn(width, height);
+        return;
+    }
     picture.resize(size_t(width) * height);
     uint32_t* to = picture.data();
     for (unsigned y = 0; y < height; y++) {
@@ -251,6 +272,13 @@ std::string Session::open(const std::string& path, const std::string& systemDir,
 
 void Session::setController(unsigned device) { controller = device; }
 
+void Session::setOption(const std::string& name, const std::string& value) {
+    options[name] = value;
+    optionsChanged = loaded;
+}
+
+bool Session::usesGraphics() { return usesChip; }
+
 bool Session::load(const std::string& name, std::vector<uint8_t> data, unsigned disc, const std::string& discName) {
     if (!core.library) return false;
     bool fromFile = data.empty();
@@ -275,14 +303,28 @@ bool Session::load(const std::string& name, std::vector<uint8_t> data, unsigned 
     if (!loaded) return false;
     core.get_system_av_info(&av);
     measure();
+    if (usesChip) {
+        std::string error = Graphics::open(std::max(av.geometry.max_width, 640u), std::max(av.geometry.max_height, 480u));
+        if (!error.empty()) {
+            log(RETRO_LOG_ERROR, "%s\n", error.c_str());
+            usesChip = false; // So that close doesn't have the engine tidy up what it never had.
+            return false;
+        }
+        chip.context_reset();
+    }
     core.set_controller_port_device(0, controller);
     return true;
 }
 
 void Session::close() {
     if (!core.library) return;
+    if (usesChip && loaded && chip.context_destroy) chip.context_destroy();
     if (loaded) core.unload_game();
     core.deinit();
+    Graphics::close();
+    chip = {};
+    usesChip = false;
+    optionsChanged = false;
     dlclose(core.library);
     core = {};
     loaded = false;
@@ -362,6 +404,20 @@ std::vector<uint8_t> Session::state() {
 
 bool Session::setState(const std::vector<uint8_t>& data) {
     if (!loaded || data.empty()) return false;
+    if (usesChip) {
+        // Mupen64Plus waits forever for a state that it doesn't accept: one that was cut off, or from another version or game.
+        // It tells by what comes before the machine itself, which is the same in all of them that it does accept.
+        constexpr size_t HEAD = 44;
+        std::vector<uint8_t> own = state();
+        // It can't do either before the console has been on for a moment, which nobody has to see or hear.
+        Output* shown = std::exchange(output, nullptr);
+        for (int i = 0; i < 60 && own.empty(); i++) {
+            core.run();
+            own = state();
+        }
+        output = shown;
+        if (data.size() != own.size() || own.size() < HEAD || !std::equal(own.begin(), own.begin() + HEAD, data.begin())) return false;
+    }
     // Not every engine looks at the size, so one that was cut off would have it read beyond the end.
     std::vector<uint8_t> whole = data;
     whole.resize(std::max(data.size(), core.serialize_size()));

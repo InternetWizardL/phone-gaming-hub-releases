@@ -7,6 +7,9 @@ interface Engine {
     /** Returns null, or what went wrong. */
     fun open(core: String, systemDir: String, saveDir: String, names: Array<String>, descriptors: IntArray): String?
 
+    /** One of the engine's own settings, in its words. After [open]; some can also change while the game runs. */
+    fun setOption(name: String, value: String)
+
     /** Without [game] it's the one called [name] among those that [open] was given. [disc] and [discName] are what to begin with. */
     fun load(name: String, game: ByteArray, controller: Int, disc: Int, discName: String): Boolean
     fun start()
@@ -45,6 +48,7 @@ object NativeEngine : Engine {
     }
 
     external override fun open(core: String, systemDir: String, saveDir: String, names: Array<String>, descriptors: IntArray): String?
+    external override fun setOption(name: String, value: String)
     external override fun load(name: String, game: ByteArray, controller: Int, disc: Int, discName: String): Boolean
     external override fun start()
     external override fun close()

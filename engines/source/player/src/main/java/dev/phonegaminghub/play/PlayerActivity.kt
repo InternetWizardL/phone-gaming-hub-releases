@@ -18,12 +18,14 @@ import dev.phonegaminghub.core.PadAction
 import dev.phonegaminghub.ui.Feedback
 import dev.phonegaminghub.ui.LocalFeedback
 import dev.phonegaminghub.ui.PhoneFeedback
-import dev.phonegaminghub.ui.leaveTouchMode
+import dev.phonegaminghub.ui.TouchMode
 
 /** Plays one game. It has a process of its own, so that a crash in an engine doesn't take the rest of JoyRide with it. */
 /** Plays the game it's started with. Each app says which consoles it can play. */
 abstract class PlayerActivity : ComponentActivity() {
     private val play: PlayModel by viewModels()
+
+    private val touch = TouchMode(this)
 
     /** For the menu. A game has sounds of its own. */
     private val feedback by lazy { Feedback(PhoneFeedback(applicationContext)) }
@@ -78,7 +80,7 @@ abstract class PlayerActivity : ComponentActivity() {
     // Public in android.app.Activity; only AndroidX's own override is marked internal.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        leaveTouchMode(event)
+        touch.leave(event)
         feedback.onKey(event)
         val open = play.menu
         if (play.onKey(event)) {
@@ -89,6 +91,7 @@ abstract class PlayerActivity : ComponentActivity() {
         when (Pad.action(event.keyCode, intent.getBooleanExtra(PlayModel.SWAP_CONFIRM, false))) {
             // Passed on as the key that clicks whatever has focus.
             PadAction.CONFIRM -> {
+                if (touch.usedUp(event)) return true
                 if (pressed) feedback.give(Feedback.Kind.CHOOSE)
                 return super.dispatchKeyEvent(
                     KeyEvent(
@@ -103,7 +106,8 @@ abstract class PlayerActivity : ComponentActivity() {
                 if (event.action == KeyEvent.ACTION_UP) back()
                 return true
             }
-            else -> return super.dispatchKeyEvent(event)
+            // Android turns buttons that nobody wants, such as a pressed stick, into clicks.
+            else -> return KeyEvent.isGamepadButton(event.keyCode) || super.dispatchKeyEvent(event)
         }
     }
 }

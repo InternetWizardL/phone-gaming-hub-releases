@@ -8,9 +8,13 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <deque>
+#include <functional>
+#include <future>
 #include <mutex>
 #include <thread>
 
+#include "graphics.h"
 #include "session.h"
 
 namespace {
@@ -61,64 +65,58 @@ private:
     }
 };
 
+/** Has one thread for everything that an engine does, from opening to closing. See Session. */
 class Player : public Output {
 public:
-    /** Gives the session to another thread, between two pictures. */
-    class Visit {
-    public:
-        explicit Visit(Player& player) : player(player) {
-            player.visitors++;
-            player.session.lock();
-            player.visitors--;
-        }
-        ~Visit() { player.session.unlock(); }
-        Visit(const Visit&) = delete;
+    Player() : thread([this] { loop(); }) {}
 
-    private:
-        Player& player;
-    };
-
-    void start() {
-        if (thread.joinable()) return;
-        running = true;
-        thread = std::thread([this] { loop(); });
-    }
-
-    void stop() {
+    /** Does something on the engine's thread, between two pictures, and waits for it. */
+    template <typename Work>
+    auto visit(Work work) {
+        std::packaged_task<decltype(work())()> task(work);
+        auto result = task.get_future();
         {
             std::lock_guard<std::mutex> lock(waiting);
-            running = false;
+            tasks.emplace_back([&task] { task(); });
         }
         wake.notify_all();
-        if (thread.joinable()) thread.join();
-        speaker.stop();
+        return result.get();
     }
 
-    void setPaused(bool value) {
-        {
-            std::lock_guard<std::mutex> lock(waiting);
-            paused = value;
-        }
-        wake.notify_all();
-    }
-
+    void start() { change([this] { playing = true; }); }
+    void stop() { change([this] { playing = false; }); }
+    void setPaused(bool value) { change([&] { paused = value; }); }
     void setFast(bool value) { fast = value; }
 
+    /** From here on, only for visitors and the engine. */
     void setWindow(ANativeWindow* next) {
-        std::lock_guard<std::mutex> lock(screen);
+        if (Session::usesGraphics()) Graphics::setWindow(next);
         if (window) ANativeWindow_release(window);
         window = next;
         shownWidth = shownHeight = 0;
-        draw(); // So that a paused game isn't black after coming back to the app.
+        // So that a paused game isn't black after coming back to the app.
+        if (Session::usesGraphics()) Graphics::show(pictureWidth, pictureHeight); else draw();
+    }
+
+    void forget() {
+        picture.clear();
+        pictureWidth = pictureHeight = 0;
+        skipped = 0;
     }
 
     void video(const uint32_t* pixels, unsigned width, unsigned height) override {
         if (fast && ++skipped % FAST_SPEED) return; // The screen couldn't show them all anyway.
-        std::lock_guard<std::mutex> lock(screen);
         picture.assign(pixels, pixels + size_t(width) * height);
         pictureWidth = width;
         pictureHeight = height;
         draw();
+    }
+
+    void drawn(unsigned width, unsigned height) override {
+        pictureWidth = width;
+        pictureHeight = height;
+        if (fast && ++skipped % FAST_SPEED) return;
+        Graphics::show(width, height);
     }
 
     void audio(const int16_t* samples, size_t frames) override {
@@ -128,43 +126,54 @@ public:
 private:
     static constexpr int FAST_SPEED = 4;
 
-    std::mutex session; // Held while the game runs.
-    std::atomic<int> visitors{0};
-    std::thread thread;
     std::mutex waiting;
     std::condition_variable wake;
-    bool running = false, paused = false; // Guarded by waiting.
+    std::deque<std::function<void()>> tasks; // These three are guarded by waiting.
+    bool playing = false, paused = false;
     std::atomic<bool> fast{false};
-    bool paced = false; // Whether the speaker set the pace for this picture. Only used while running one.
+
+    // Everything below belongs to the thread.
+    bool paced = false; // Whether the speaker set the pace for this picture.
     unsigned skipped = 0;
     Speaker speaker;
-
-    std::mutex screen; // Guards everything below.
     ANativeWindow* window = nullptr;
     std::vector<uint32_t> picture;
     unsigned pictureWidth = 0, pictureHeight = 0, shownWidth = 0, shownHeight = 0, zoom = 1;
+    std::thread thread; // Last, because it uses all of these.
+
+    template <typename Change>
+    void change(Change what) {
+        {
+            std::lock_guard<std::mutex> lock(waiting);
+            what();
+        }
+        wake.notify_all();
+    }
 
     void loop() {
         auto next = Clock::now();
         while (true) {
             {
                 std::unique_lock<std::mutex> lock(waiting);
-                if (paused && running) {
-                    speaker.stop(); // Or it would repeat what it has, and keep the phone awake.
-                    wake.wait(lock, [this] { return !paused || !running; });
+                if (!playing || paused) {
+                    if (tasks.empty()) {
+                        speaker.stop(); // Or it would repeat what it has, and keep the phone awake.
+                        wake.wait(lock, [this] { return !tasks.empty() || (playing && !paused); });
+                    }
                     next = Clock::now();
                 }
-                if (!running) return;
+                while (!tasks.empty()) {
+                    auto task = std::move(tasks.front());
+                    tasks.pop_front();
+                    lock.unlock();
+                    task();
+                    lock.lock();
+                }
+                if (!playing || paused) continue;
             }
             paced = false;
-            std::chrono::duration<double> length;
-            // The loop is without the session for so short a time that others would hardly ever get it otherwise.
-            while (visitors) std::this_thread::sleep_for(std::chrono::microseconds(200));
-            {
-                std::lock_guard<std::mutex> lock(session);
-                Session::run();
-                length = std::chrono::duration<double>(1 / Session::framesPerSecond() / (fast ? FAST_SPEED : 1));
-            }
+            Session::run();
+            std::chrono::duration<double> length(1 / Session::framesPerSecond() / (fast ? FAST_SPEED : 1));
             auto now = Clock::now();
             if (paced) {
                 next = now;
@@ -202,7 +211,7 @@ private:
     }
 };
 
-Player player;
+Player& player = *new Player; // Never ends, so that its thread doesn't either.
 
 std::string text(JNIEnv* env, jstring value) {
     const char* chars = env->GetStringUTFChars(value, nullptr);
@@ -238,23 +247,33 @@ NATIVE(jstring, open)(JNIEnv* env, jobject, jstring core, jstring systemDir, jst
         files[i] = {text(env, name), opened[i]};
         env->DeleteLocalRef(name);
     }
-    Player::Visit visit(player);
-    std::string error = Session::open(text(env, core), text(env, systemDir), text(env, saveDir), &player, std::move(files));
+    std::string path = text(env, core), system = text(env, systemDir), saves = text(env, saveDir);
+    std::string error = player.visit([&] {
+        player.forget();
+        return Session::open(path, system, saves, &player, std::move(files));
+    });
     return error.empty() ? nullptr : env->NewStringUTF(error.c_str());
 }
 
+NATIVE(void, setOption)(JNIEnv* env, jobject, jstring name, jstring value) {
+    std::string key = text(env, name), setting = text(env, value);
+    player.visit([&] { Session::setOption(key, setting); });
+}
+
 NATIVE(jboolean, load)(JNIEnv* env, jobject, jstring name, jbyteArray game, jint controller, jint disc, jstring discName) {
-    Player::Visit visit(player);
-    Session::setController(unsigned(controller));
-    return Session::load(text(env, name), bytes(env, game), unsigned(disc), text(env, discName));
+    std::string path = text(env, name), first = text(env, discName);
+    std::vector<uint8_t> data = bytes(env, game);
+    return player.visit([&] {
+        Session::setController(unsigned(controller));
+        return Session::load(path, std::move(data), unsigned(disc), first);
+    });
 }
 
 NATIVE(void, start)(JNIEnv*, jobject) { player.start(); }
 
 NATIVE(void, close)(JNIEnv*, jobject) {
     player.stop();
-    Player::Visit visit(player);
-    Session::close();
+    player.visit([] { Session::close(); });
 }
 
 NATIVE(void, setSticks)(JNIEnv*, jobject, jint leftX, jint leftY, jint rightX, jint rightY) {
@@ -264,18 +283,15 @@ NATIVE(void, setSticks)(JNIEnv*, jobject, jint leftX, jint leftY, jint rightX, j
 NATIVE(jint, rumble)(JNIEnv*, jobject) { return jint(Session::rumble()); } // Asked often, so without waiting for the game.
 
 NATIVE(jint, discs)(JNIEnv*, jobject) {
-    Player::Visit visit(player);
-    return jint(Session::discs());
+    return player.visit([] { return jint(Session::discs()); });
 }
 
 NATIVE(jint, disc)(JNIEnv*, jobject) {
-    Player::Visit visit(player);
-    return jint(Session::disc());
+    return player.visit([] { return jint(Session::disc()); });
 }
 
 NATIVE(jboolean, setDisc)(JNIEnv*, jobject, jint index) {
-    Player::Visit visit(player);
-    return Session::setDisc(unsigned(index));
+    return player.visit([&] { return Session::setDisc(unsigned(index)); });
 }
 
 NATIVE(void, setPaused)(JNIEnv*, jobject, jboolean paused) { player.setPaused(paused); }
@@ -284,36 +300,32 @@ NATIVE(void, setFast)(JNIEnv*, jobject, jboolean fast) { player.setFast(fast); }
 
 NATIVE(void, setButtons)(JNIEnv*, jobject, jint buttons) { Session::setButtons(uint32_t(buttons)); }
 
+/** Waits, because Android takes the surface away as soon as this returns. */
 NATIVE(void, setSurface)(JNIEnv* env, jobject, jobject surface) {
-    player.setWindow(surface ? ANativeWindow_fromSurface(env, surface) : nullptr);
+    ANativeWindow* window = surface ? ANativeWindow_fromSurface(env, surface) : nullptr;
+    player.visit([&] { player.setWindow(window); });
 }
 
-NATIVE(jfloat, aspectRatio)(JNIEnv*, jobject) {
-    Player::Visit visit(player);
-    return Session::aspectRatio();
-}
+NATIVE(jfloat, aspectRatio)(JNIEnv*, jobject) { return Session::aspectRatio(); } // Likewise
 
 NATIVE(void, reset)(JNIEnv*, jobject) {
-    Player::Visit visit(player);
-    Session::reset();
+    player.visit([] { Session::reset(); });
 }
 
 NATIVE(jbyteArray, battery)(JNIEnv* env, jobject) {
-    Player::Visit visit(player);
-    return array(env, Session::battery());
+    return array(env, player.visit([] { return Session::battery(); }));
 }
 
 NATIVE(void, setBattery)(JNIEnv* env, jobject, jbyteArray data) {
-    Player::Visit visit(player);
-    Session::setBattery(bytes(env, data));
+    std::vector<uint8_t> saved = bytes(env, data);
+    player.visit([&] { Session::setBattery(saved); });
 }
 
 NATIVE(jbyteArray, state)(JNIEnv* env, jobject) {
-    Player::Visit visit(player);
-    return array(env, Session::state());
+    return array(env, player.visit([] { return Session::state(); }));
 }
 
 NATIVE(jboolean, setState)(JNIEnv* env, jobject, jbyteArray data) {
-    Player::Visit visit(player);
-    return Session::setState(bytes(env, data));
+    std::vector<uint8_t> saved = bytes(env, data);
+    return player.visit([&] { return Session::setState(saved); });
 }

@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.phonegaminghub.ui.Batteries
 import dev.phonegaminghub.ui.Black
 import dev.phonegaminghub.ui.Body
 import dev.phonegaminghub.ui.Cards
@@ -44,16 +46,21 @@ import dev.phonegaminghub.ui.HubCard
 import dev.phonegaminghub.ui.HubColors
 import dev.phonegaminghub.ui.Icons
 import dev.phonegaminghub.ui.Lifted
+import dev.phonegaminghub.ui.Levels
 import dev.phonegaminghub.ui.Line
+import dev.phonegaminghub.ui.LowBattery
 import dev.phonegaminghub.ui.Rounded
 import dev.phonegaminghub.ui.Amber
 import dev.phonegaminghub.ui.rememberInitialFocus
+import dev.phonegaminghub.ui.rememberLevels
 import dev.phonegaminghub.ui.wide
 import kotlinx.coroutines.delay
 
 @Composable
 fun PlayScreen(play: PlayModel, credits: String?, onBack: () -> Unit, quit: () -> Unit) {
     BackHandler(onBack = onBack)
+    val levels = rememberLevels()
+    LowBatteryWarning(play, levels)
     MaterialTheme(colorScheme = HubColors) {
         Surface(Modifier.fillMaxSize(), color = Black) {
             Box(contentAlignment = Alignment.Center) {
@@ -68,7 +75,7 @@ fun PlayScreen(play: PlayModel, credits: String?, onBack: () -> Unit, quit: () -
                 if (play.menu && play.reading && credits != null) {
                     Box(Modifier.fillMaxSize().background(Black).windowInsetsPadding(WindowInsets.safeDrawing)) { CreditsPage(credits) }
                 } else if (play.menu) {
-                    Menu(play, credits, quit)
+                    Menu(play, credits, levels, quit)
                 }
                 if (play.phase != PlayModel.Phase.FAILED) Note(play, Modifier.align(Alignment.BottomCenter))
             }
@@ -97,12 +104,17 @@ private fun Picture(play: PlayModel) {
 }
 
 @Composable
-private fun Menu(play: PlayModel, credits: String?, quit: () -> Unit) {
+private fun Menu(play: PlayModel, credits: String?, levels: Levels, quit: () -> Unit) {
     val first = rememberInitialFocus(Unit)
     fun ago(time: Long) = DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
     Box(Modifier.fillMaxSize().background(Black.copy(alpha = 0.85f)).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Cards(250.dp, Modifier.padding(horizontal = 12.dp)) {
-            wide("title") { Heading(play.title) }
+            wide("title") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Heading(play.title, Modifier.weight(1f))
+                    Batteries(levels, Modifier.padding(start = 12.dp))
+                }
+            }
             if (play.canContinue && !play.started) {
                 item("continue") {
                     HubCard(
@@ -139,12 +151,36 @@ private fun Menu(play: PlayModel, credits: String?, quit: () -> Unit) {
                     ) { play.toggleStick() }
                 }
             }
+            play.switch?.let { switch ->
+                item("switch") {
+                    HubCard(
+                        if (switch.shakes) Icons.Vibration else Icons.Chip, switch.label, detail = if (play.switchedOn) "On" else "Off",
+                        description = switch.description, done = play.switchedOn,
+                    ) { play.toggleSwitch() }
+                }
+            }
             item("swap") {
                 HubCard(Icons.Swap, "Swap A and B", detail = if (play.swapAB) "On" else "Off", done = play.swapAB) { play.toggleSwap() }
             }
             if (play.started) item("restart") { HubCard(Icons.Update, "Restart the game", description = "Like turning it off and on") { play.restart() } }
             if (credits != null) item("credits") { HubCard(Icons.Info, "Credits and license") { play.reading = true } }
         }
+    }
+}
+
+/** The menu shows the batteries, so this is for while the game runs. */
+@Composable
+private fun LowBatteryWarning(play: PlayModel, levels: Levels) {
+    val controller = remember { LowBattery() }
+    val phone = remember { LowBattery() }
+    val running = play.phase == PlayModel.Phase.PLAYING && !play.menu
+    LaunchedEffect(levels, running) {
+        if (!running) return@LaunchedEffect
+        val low = listOfNotNull(
+            levels.controller?.takeIf(controller::reached)?.let { "Controller battery is at ${it.percent}%." },
+            levels.phone?.takeIf(phone::reached)?.let { "Phone battery is at ${it.percent}%." },
+        )
+        if (low.isNotEmpty()) play.warning = low.joinToString(" ")
     }
 }
 
@@ -157,13 +193,20 @@ private fun Note(play: PlayModel, modifier: Modifier) {
             play.message = null
         }
     }
-    val text = message ?: if (play.fast) "Fast forward" else return
+    val warning = play.warning
+    LaunchedEffect(warning, message) {
+        if (warning != null && message == null) { // After whatever is there, and longer, because someone is busy playing.
+            delay(8000)
+            play.warning = null
+        }
+    }
+    val text = message ?: warning ?: if (play.fast) "Fast forward" else return
     Row(
         modifier.padding(16.dp).widthIn(max = 560.dp).background(Lifted, Rounded).border(1.dp, Line, Rounded)
             .padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(Icons.Info, null, Modifier.size(18.dp), tint = Amber)
+        Icon(if (message == null && warning != null) Icons.BatteryLow else Icons.Info, null, Modifier.size(18.dp), tint = Amber)
         Text(text, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }

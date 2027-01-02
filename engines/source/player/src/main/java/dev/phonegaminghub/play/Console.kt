@@ -17,4 +17,22 @@ class Console(
     val controller: Int = 1,
     /** Files in the bios folder that its engine can use. */
     val bios: Regex? = null,
+    /** Settings of the engine that differ from its own. */
+    val options: Map<String, String> = emptyMap(),
+    /** One that the player can change in the menu, for each game. */
+    val switch: Switch? = null,
+)
+
+/** A setting of the engine that is either one thing or another. */
+class Switch(
+    val label: String,
+    val description: String,
+    /** What the engine calls it, and what it has to be set to. */
+    val option: String,
+    val on: String,
+    val off: String,
+    /** Something that shakes the controller, which JoyRide's settings can forbid. */
+    val shakes: Boolean,
+    /** What is best for a game that the player hasn't decided on. */
+    val suggest: (game: ByteArray) -> Boolean,
 )
